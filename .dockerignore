@@ -1,0 +1,30 @@
+# Build context for every image. Stages that need these artifacts build them themselves.
+.git
+.env
+.env.*
+!.env.example
+!.env.production.example
+node_modules
+vendor
+tests
+.phpunit.cache
+docker-compose*.yml
+# Built by the assets stage
+public/build
+public/hot
+bootstrap/ssr
+# Published by `filament:upgrade` in the prod stage
+public/css/filament
+public/js/filament
+public/fonts/filament
+public/fonts-manifest.dev.json
+# Runtime state
+public/storage
+bootstrap/cache/*.php
+storage/logs/*
+storage/pail
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/public/*
+storage/app/private/*

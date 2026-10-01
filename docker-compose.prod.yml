@@ -1,0 +1,109 @@
+# Production stack. Use the Makefile (`make deploy`, `make prod-*`), which runs:
+#   docker compose -p portfolio-prod -f docker-compose.prod.yml --env-file .env.production ...
+# --env-file feeds ${...} interpolation below; env_file feeds the containers.
+x-php: &php
+  build:
+    context: .
+    target: prod
+  image: portfolio-prod:latest
+  env_file: ${PROD_ENV:-.env.production}
+  volumes:
+    - storage-app:/app/storage/app # uploads (public disk) survive redeploys
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *php
+    environment:
+      INERTIA_SSR_ENABLED: "true"
+      INERTIA_SSR_URL: http://ssr:13714
+      # The SSR bundle lives in the ssr image, not here.
+      INERTIA_SSR_ENSURE_BUNDLE_EXISTS: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ssr:
+        condition: service_healthy
+    # Healthcheck (GET /up) comes from the image.
+
+  queue:
+    <<: *php
+    command: php artisan queue:work --tries=3 --max-time=3600
+    healthcheck:
+      disable: true
+
+  scheduler:
+    <<: *php
+    command: php artisan schedule:work
+    healthcheck:
+      disable: true
+
+  ssr:
+    build:
+      context: .
+      target: ssr
+    image: portfolio-ssr:latest
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
+    volumes:
+      - ./docker/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates: keep this volume
+      - caddy-config:/config
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"] # Caddy admin API, container-local
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  storage-app:
+  db-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,81 @@
+# Local development stack. Production lives in docker-compose.prod.yml.
+x-app: &app
+  build:
+    context: .
+    target: dev
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: portfolio-dev
+  volumes:
+    - .:/app
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "${APP_PORT:-8080}:8000"
+
+  queue:
+    <<: *app
+    command: php artisan queue:work --tries=3
+    restart: unless-stopped # retries until `make install` has run
+    healthcheck:
+      disable: true
+
+  vite:
+    image: node:24-alpine
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "npm run dev -- --host"
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+
+  # Built SSR bundle (npm run build first). Opt in: docker compose --profile ssr up -d ssr
+  ssr:
+    image: node:24-alpine
+    profiles: [ssr]
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: node bootstrap/ssr/ssr.js
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-portfolio}
+      POSTGRES_USER: ${DB_USERNAME:-portfolio}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # Not published; use `make shell` / `docker compose exec db psql -U portfolio`.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+
+volumes:
+  db-data:

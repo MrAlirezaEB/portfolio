@@ -1,0 +1,68 @@
+/* Design tokens and global styles. Component styles live in scoped <style> blocks. */
+:root {
+    --ink: #1f3a5f;
+    --ink-deep: #14263f;
+    --gold: #c9a23f;
+    --gold-ink: #946f14;
+    --paper: #f7f4ec;
+    --paper-2: #eee9dc;
+    --raised: #fbf9f4;
+    --text: #18212f;
+    --muted: #5a6272;
+    --error: #b0452e;
+    --success: #3e9b6b;
+
+    --r-sm: 14px;
+    --r-md: 20px;
+    --r-lg: 28px;
+    --r-xl: 40px;
+    --r-pill: 999px;
+
+    --ease: cubic-bezier(.16, .84, .2, 1);
+    --spring: cubic-bezier(.2, .7, .1, 1);
+
+    --font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+    --font-serif: 'Instrument Serif', serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --header-h: 69px; /* sticky header height, for elements that stick below it */
+}
+@media (max-width: 640px) { :root { --header-h: 97px } }
+
+html { scroll-behavior: auto }
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+}
+/* Paper grain, copied from the design. */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:90;opacity:.35;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+::selection { background: var(--gold); color: var(--ink-deep) }
+a { color: var(--ink); text-decoration: none }
+a:hover { color: var(--gold-ink) }
+input::placeholder, textarea::placeholder { color: #7a8190 }
+
+@keyframes mq { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes wv { 0%, 100% { transform: scaleY(.25) } 50% { transform: scaleY(1) } }
+@keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+@keyframes pop {
+    0% { transform: scale(.6) rotate(-8deg); opacity: 0 }
+    60% { transform: scale(1.06) rotate(2deg); opacity: 1 }
+    100% { transform: none; opacity: 1 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+/* Utilities */
+.wrap { max-width: 1320px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 40px) }
+.mono-label { font-family: var(--font-mono); font-size: 13px; letter-spacing: .06em; color: var(--gold-ink) }
+.accent { font-family: var(--font-serif); font-style: italic; font-weight: 400 }
