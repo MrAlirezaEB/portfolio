@@ -14,3 +14,6 @@
 
 	reverse_proxy app:8000
 }
+
+# Other sites on this server (kaf.am): their own files, checked before they are put here
+import /etc/caddy/sites/*.caddy

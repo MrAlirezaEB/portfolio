@@ -89,6 +89,7 @@ services:
       - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
     volumes:
       - ./docker/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - /opt/kaf-edge:/etc/caddy/sites:ro # other sites' Caddy files (kaf.am)
       - caddy-data:/data # certificates: keep this volume
       - caddy-config:/config
     restart: unless-stopped
